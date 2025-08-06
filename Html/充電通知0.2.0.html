@@ -1,0 +1,56 @@
+<!DOCTYPE html >
+
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>充電通知0.2.0</title>
+        <style type="text/css">
+            body {
+                background-color: black;
+                color: gray;
+            }
+            .display {
+                display: flex;
+                justify-content: center;  /* 水平置中 */
+                white-space: pre-wrap; /*保留空格和換行符*/
+            }
+        </style>
+    </head>
+
+    <body>
+        
+            <p class="display">充電通知0.2.0</p>
+            <div class="display"></div>
+            <p class="display"><button onclick="keepScreenOn()">保持螢幕開啓</button></p>
+        
+
+        <script>
+            //手機電池充滿，發送line通知
+            function sendLineNotify(){            
+                //line notify已經停用，需改寫google app script代碼    
+                const url = 'https://script.google.com/macros/s/AKfycbz4qQMe-MR-wcFzbl48lNtB_t0AfjHaCL-J02uxyWz5Y7nDDFh8aDvGJ3XE0MfW02dhrA/exec?message=豐禾2 => 電池已充滿'; //使用google app script發送line通知的代碼
+                navigator.getBattery().then(function(battery) { //獲取電池訊息
+                    document.querySelector('div').innerHTML = '電量：' + battery.level*100 + '%'
+                    if (battery.charging && battery.level === 1){ // 如果手機正在充電並且電池100%
+                        fetch(url)
+                    }
+                });
+            }
+
+            function repeatExecution() {
+                setInterval(sendLineNotify, 1000)
+            }
+            repeatExecution();
+
+            function keepScreenOn(){
+                navigator.wakeLock.request('screen').then(lock => { //防止螢幕進入睡眠模式
+                    setTimeout(() => lock.release(), 120 * 60 * 1000); //設定X分鐘後關閉螢幕
+                });
+            }            
+
+        </script>
+    </body>
+
+</html>
+

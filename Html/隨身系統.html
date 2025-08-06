@@ -1,0 +1,98 @@
+<!DOCTYPE html >
+
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>隨身系統0.3.0</title>
+        <style type="text/css">
+            body { text-align: center; font-family: Arial, sans-serif; background-color: red; }
+        </style>
+    </head>
+
+    <body>
+        <button onclick="visionTraining()">視力訓練</button>
+        <button onclick="ubikeAnnouncement()">ubike公告</button>
+        <button onclick="weatherQuery()">天氣</button>
+        <div id="result"></div>
+
+        <script>
+            function visionTraining() { 
+                if (document.querySelector('iframe')) {
+                    document.querySelector('iframe').remove();
+                }
+
+                const canvas = document.createElement("canvas");
+                canvas.width = 700;
+                canvas.height = 700;
+                canvas.style.border = "1px solid black";
+                canvas.style.marginTop = "10px";
+                document.body.insertBefore(canvas, document.body.children[1]);
+                const ctx = canvas.getContext("2d");
+                
+                function generateGabor() {
+                    const size = canvas.width;
+                    const frequency = Math.random() * 0.1 + 0.05;
+                    const contrast = Math.random() * 0.5 + 0.5;
+                    const orientation = Math.random() * Math.PI;
+                    const scale = Math.random() * 0.75 + 0.15;
+                    const offsetX = Math.random() * (size * 0.4) - (size * 0.2);
+                    const offsetY = Math.random() * (size * 0.4) - (size * 0.2);
+                    
+                    ctx.clearRect(0, 0, size, size);
+                    ctx.save();
+                    ctx.translate(size / 2 + offsetX, size / 2 + offsetY);
+                    ctx.scale(scale, scale);
+                    ctx.translate(-size / 2, -size / 2);
+                    
+                    for (let x = 0; x < size; x++) {
+                        for (let y = 0; y < size; y++) {
+                            let x0 = x - size / 2;
+                            let y0 = y - size / 2;
+                            let theta = x0 * Math.cos(orientation) + y0 * Math.sin(orientation);
+                            let gaborValue = Math.cos(2 * Math.PI * frequency * theta) * contrast;
+                            let gray = Math.floor((gaborValue + 1) * 127.5);
+                            ctx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
+                            ctx.fillRect(x, y, 1, 1);
+                        }
+                    }
+                    ctx.restore();
+                }
+
+                let interval;
+                function startTraining() {
+                    generateGabor();
+                    clearInterval(interval);
+                    interval = setInterval(generateGabor, 5000);
+                }
+
+                startTraining()
+            };
+
+            
+            
+            function weatherQuery() {
+                if (document.querySelector('canvas')) {
+                    document.querySelector('canvas').remove();
+                }
+                document.getElementById('result').innerHTML = '';
+                const iframe = document.createElement('iframe');
+                iframe.src = 'https://www.cwa.gov.tw/V8/C/W/Town/Town.html?TID=6500200';
+                iframe.width = document.documentElement.clientWidth;
+                iframe.height = document.documentElement.clientHeight;
+                
+                if (!document.querySelector('iframe')) {
+                    document.body.appendChild(iframe);
+                }else{
+                    document.querySelector('iframe').src = 'https://www.cwa.gov.tw/V8/C/W/Town/Town.html?TID=6500200';
+                }
+            };
+
+            function ubikeAnnouncement() {
+                document.location='https://www.youbike.com.tw/region/ntpc/news/service/'
+            };
+        </script>
+    </body>
+
+</html>
+

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>動態設定樣式</title>
+    
+</head>
+<body>
+    <p id="test">測試</p>
+    <p id="test2">測試2</p>
+
+    <script>
+
+        function setStyle( obj, propertyObject )
+        {
+            for (var property in propertyObject) {
+                document.querySelector(obj).style[property] = propertyObject[property];
+            }
+        }
+
+        setStyle('body', {'text-align':'center'});
+        setStyle('#test', {'font-size':'48px'});
+        setStyle('#test2', {'font-size':'24px'});
+        
+    </script>
+</body>
+</html>
