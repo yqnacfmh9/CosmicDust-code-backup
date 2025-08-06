@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>P1 控制器</title>
+
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      padding: 2rem;
+      background: #000000;
+    }
+    h1 {
+      color: #ffffff;
+    }
+    button {
+      font-size: 1.2rem;
+      padding: 1em 2em;
+      margin: 1em;
+      border-radius: 10px;
+      border: none;
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+    #status {
+      font-size: 1.1rem;
+      color: #ffffff;
+      margin: 1em 0;
+    }
+    #acceleration {
+      font-size: 1.2rem;
+      color: #ffffff;
+      margin-top: 0.5em;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>P1 控制器1.2</h1>
+  <p>請點下方按鈕啟用感應器，並跳起來控制遊戲</p>
+  <div id="status">尚未啟用感應器</div>
+  <div>
+    <p>感應器加速度數值：</p>
+    <div id="acceleration">尚無資料</div>
+  </div>
+  <button id="startBtn">🟢 啟用感應器</button>
+  <button id="testBtn">⬆️ 手動測試跳躍</button>
+  <p class="display"><button onclick="keepScreenOn()">保持螢幕開啓</button></p>
+
+  <script>
+    const statusDiv = document.getElementById("status");
+    const accDiv = document.getElementById("acceleration");
+    const startBtn = document.getElementById("startBtn");
+    const testBtn = document.getElementById("testBtn");
+
+    let isJumping = false;
+    let ws = null;
+    let sensorStarted = false;
+
+    const JUMP_THRESHOLD = 8;
+    let lastJumpTime = 0;
+
+    function connectWebSocket() {
+      ws = new WebSocket("ws://" + location.hostname + ":8765");
+
+      ws.onopen = () => {
+        console.log("✅ WebSocket 已連線");
+        statusDiv.innerText = "✅ WebSocket 已連線，請啟用感應器";
+      };
+
+      ws.onerror = (e) => {
+        console.error("❌ WebSocket 錯誤", e);
+        statusDiv.innerText = "❌ 無法連線 WebSocket 伺服器";
+      };
+
+      ws.onclose = () => {
+        console.warn("🔌 WebSocket 已關閉");
+        statusDiv.innerText = "❌ WebSocket 已關閉，請確認伺服器是否開啟";
+      };
+    }
+
+    function handleMotion(e) {
+      const x = e.accelerationIncludingGravity?.x ?? 0;
+      const y = e.accelerationIncludingGravity?.y ?? 0;
+      const z = e.accelerationIncludingGravity?.z ?? 0;
+
+      accDiv.innerText = `X: ${x.toFixed(2)}, Y: ${y.toFixed(2)}, Z: ${z.toFixed(2)}`;
+
+      const now = Date.now();
+      if (z > JUMP_THRESHOLD && !isJumping) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send("p1");
+          isJumping = true;
+          setTimeout(() => {
+            isJumping = false;
+          }, 300);
+          console.log("⬆️ 自動跳躍 (Z 加速度 =", z.toFixed(2), ")");
+        } else {
+          console.warn("❌ WebSocket 尚未連線，無法發送跳躍指令");
+        }
+      }
+    }
+
+    function requestPermissionAndStart() {
+      if (sensorStarted) return;
+      sensorStarted = true;
+
+      if (!ws || ws.readyState === WebSocket.CLOSED) {
+        connectWebSocket();
+      }
+
+      if (typeof DeviceMotionEvent === "undefined") {
+        statusDiv.innerText = "❌ 此裝置不支援加速度感應器";
+        return;
+      }
+
+      if (typeof DeviceMotionEvent.requestPermission === 'function') {
+        DeviceMotionEvent.requestPermission().then(response => {
+          if (response === 'granted') {
+            window.addEventListener("devicemotion", handleMotion);
+            statusDiv.innerText = "✅ iOS 已啟用感應器，請跳起來";
+          } else {
+            statusDiv.innerText = "❌ 使用者拒絕感應器權限";
+          }
+        }).catch(err => {
+          statusDiv.innerText = "❌ 請求感應器權限時發生錯誤：" + err;
+        });
+      } else {
+        try {
+          window.addEventListener("devicemotion", handleMotion);
+          statusDiv.innerText = "✅ Android 已啟用感應器，請跳起來";
+        } catch (e) {
+          statusDiv.innerText = "❌ 啟用感應器失敗：" + e;
+        }
+      }
+    }
+
+    startBtn.onclick = requestPermissionAndStart;
+
+    testBtn.onclick = () => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send("p1");
+        console.log("⬆️ 手動測試跳躍已送出");
+        statusDiv.innerText = "⬆️ 手動跳躍已送出";
+      } else {
+        statusDiv.innerText = "❌ WebSocket 尚未連線";
+      }
+    };
+
+    function keepScreenOn() {
+      navigator.wakeLock?.request('screen').then(lock => {
+        setTimeout(() => lock.release(), 120 * 60 * 1000);
+      }).catch(err => {
+        console.warn("❌ 無法保持螢幕喚醒", err);
+      });
+    }
+  </script>
+</body>
+</html>

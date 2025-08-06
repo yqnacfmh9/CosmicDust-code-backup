@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>體感跑酷 0.3.4</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #eef; font-family: sans-serif; }
+    canvas { display: block; }
+    #ui {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      text-align: center; z-index: 10;
+    }
+    #modeSelect, #restartButton {
+      font-size: 20px; padding: 10px 20px; margin: 10px;
+    }
+    #scoreboard {
+      font-size: 25px;
+      display: flex;
+      justify-content: space-around;
+      width: 100vw;
+    }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <select id="modeSelect">
+      <option value="single">單人模式</option>
+      <option value="double">雙人模式</option>
+    </select>
+    <button id="restartButton">開始遊戲</button>
+    <div id="scoreboard" style="display:none;">
+      <div>P1 🧐 生命: <span id="hp1">3</span> | 分數: <span id="score1">0</span> | 第 <span id="stage1">1</span> 關</div>
+      <div id="p2Score">P2 🧑‍♀️ 生命: <span id="hp2">3</span> | 分數: <span id="score2">0</span> | 第 <span id="stage2">1</span> 關</div>
+    </div>
+  </div>
+  <canvas id="canvas1"></canvas>
+  <canvas id="canvas2" style="display:none;"></canvas>
+
+  <script>
+    const canvas1 = document.getElementById('canvas1');
+    const canvas2 = document.getElementById('canvas2');
+    const modeSelect = document.getElementById('modeSelect');
+    const restartButton = document.getElementById('restartButton');
+    const scoreboard = document.getElementById('scoreboard');
+    const hp1Text = document.getElementById('hp1');
+    const score1Text = document.getElementById('score1');
+    const hp2Text = document.getElementById('hp2');
+    const score2Text = document.getElementById('score2');
+    const stage1Text = document.getElementById('stage1');
+    const stage2Text = document.getElementById('stage2');
+    const p2Score = document.getElementById('p2Score');
+
+    let gameMode = 'single';
+
+    class Game {
+      constructor(canvas, key, playerColor = 'green') {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.groundY = canvas.height - 60;
+        this.key = key;
+        this.playerColor = playerColor;  // 玩家顏色
+
+        this.player = {
+          x: 50, y: this.groundY,
+          width: 40, height: 60,
+          vy: 0, gravity: 1.5, jumpPower: -20,
+          jumping: 0,
+          hp: 3, score: 0,
+          speed: 5,
+        };
+
+        this.obstacles = [];
+        this.hearts = [];
+        this.shields = [];
+        this.frame = 0;
+        this.nextObstacle = 0;
+        this.over = false;
+
+        this.invincible = false;
+        this.invincibleTimer = 0;
+        this.hitEffectTimer = 0;
+        this.hitFlashFrameCount = 0;
+
+        this.shieldSpeedBonus = 2;  // 護盾加速額外速度
+      }
+
+      get stage() {
+        return Math.floor(this.player.score / 20) + 1;
+      }
+
+      update() {
+        this.frame++;
+
+        const baseSpeed = 5 + this.stage * 0.5;
+        if (this.invincibleTimer > 0) {
+          this.invincibleTimer--;
+          this.player.speed = baseSpeed + this.shieldSpeedBonus;
+          if (this.invincibleTimer === 0) {
+            this.invincible = false;
+            this.player.speed = baseSpeed;
+          }
+        } else {
+          this.player.speed = baseSpeed;
+        }
+
+        if (this.hitEffectTimer > 0) this.hitEffectTimer--;
+
+        if (this.player.jumping > 0 || this.player.y < this.groundY) {
+          this.player.vy += this.player.gravity;
+          this.player.y += this.player.vy;
+          if (this.player.y >= this.groundY) {
+            this.player.y = this.groundY;
+            this.player.vy = 0;
+            this.player.jumping = 0;
+          }
+        }
+
+        if (this.frame >= this.nextObstacle) {
+          this.obstacles.push({ x: this.canvas.width, y: this.groundY, width: 30, height: 30 });
+          this.nextObstacle = this.frame + Math.floor(Math.random() * 60) + 30;
+        }
+
+        this.obstacles.forEach(o => o.x -= this.player.speed);
+        this.obstacles = this.obstacles.filter(o => {
+          if (o.x + o.width < 0) {
+            this.player.score++;
+            return false;
+          }
+          return true;
+        });
+
+        if (this.frame % 600 === 0) {
+          const heartY = this.groundY - (Math.random() * 80 + 80);
+          this.hearts.push({ x: this.canvas.width, y: heartY, radius: 15 });
+        }
+        this.hearts.forEach(h => h.x -= this.player.speed);
+        this.hearts = this.hearts.filter(h => {
+          const dx = this.player.x + this.player.width / 2 - h.x;
+          const dy = this.player.y - this.player.height / 2 - h.y;
+          if (Math.sqrt(dx * dx + dy * dy) < h.radius + this.player.width / 2) {
+            if (this.player.hp < 5) this.player.hp++;
+            this.player.score += 3;
+            return false;
+          }
+          return true;
+        });
+
+        if (this.frame % 800 === 0) {
+          const shieldY = this.groundY - (Math.random() * 80 + 80);
+          this.shields.push({ x: this.canvas.width, y: shieldY, radius: 15 });
+        }
+        this.shields.forEach(s => s.x -= this.player.speed);
+        this.shields = this.shields.filter(s => {
+          const dx = this.player.x + this.player.width / 2 - s.x;
+          const dy = this.player.y - this.player.height / 2 - s.y;
+          if (Math.sqrt(dx * dx + dy * dy) < s.radius + this.player.width / 2) {
+            this.invincible = true;
+            this.invincibleTimer = 300;
+            this.player.score += 3;
+            // 注意：速度由上面 update() 的邏輯控制，不需這裡再加速
+            return false;
+          }
+          return true;
+        });
+
+        if (!this.invincible) {
+          for (let obs of this.obstacles) {
+            if (
+              this.player.x < obs.x + obs.width &&
+              this.player.x + this.player.width > obs.x &&
+              this.player.y > obs.y - obs.height
+            ) {
+              this.player.hp--;
+              this.invincible = true;
+              this.invincibleTimer = 300;
+              this.hitEffectTimer = 60;
+              this.hitFlashFrameCount = 0;
+              obs.x = -1000;
+              break;
+            }
+          }
+        }
+
+        if (this.player.hp <= 0) this.over = true;
+      }
+
+      draw() {
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        let color = this.playerColor;
+        if (this.hitEffectTimer > 0) {
+          color = (this.hitFlashFrameCount % 8 < 4) ? 'red' : this.playerColor;
+          this.hitFlashFrameCount++;
+        }
+
+        ctx.fillStyle = color;
+        ctx.fillRect(this.player.x, this.player.y - this.player.height, this.player.width, this.player.height);
+
+        if (this.invincible) {
+          ctx.strokeStyle = 'cyan';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(this.player.x - 2, this.player.y - this.player.height - 2, this.player.width + 4, this.player.height + 4);
+        }
+
+        ctx.fillStyle = 'brown';
+        this.obstacles.forEach(o => ctx.fillRect(o.x, o.y - o.height, o.width, o.height));
+
+        ctx.fillStyle = 'pink';
+        this.hearts.forEach(h => {
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = 'skyblue';
+        this.shields.forEach(s => {
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      jump() {
+        if (this.player.jumping < 1) {
+          this.player.vy = this.player.jumpPower;
+          this.player.jumping++;
+        }
+      }
+    }
+
+    let game1, game2, animationId;
+
+    function gameLoop() {
+      game1.update();
+      game1.draw();
+      if (gameMode === 'double') {
+        game2.update();
+        game2.draw();
+      }
+      updateUI();
+      if (game1.over || (gameMode === 'double' && game2.over)) {
+        cancelAnimationFrame(animationId);
+        showResult();
+        return;
+      }
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    function updateUI() {
+      hp1Text.textContent = game1.player.hp;
+      score1Text.textContent = game1.player.score;
+      stage1Text.textContent = game1.stage;
+      if (gameMode === 'double') {
+        hp2Text.textContent = game2.player.hp;
+        score2Text.textContent = game2.player.score;
+        stage2Text.textContent = game2.stage;
+      }
+    }
+
+    function showResult() {
+      let msg;
+      if (gameMode === 'single') {
+        msg = `遊戲結束，得分：${game1.player.score}`;
+      } else {
+        const s1 = game1.player.score, s2 = game2.player.score;
+        if (game1.over && !game2.over) msg = `P2 勝利！(${s2} vs ${s1})`;
+        else if (game2.over && !game1.over) msg = `P1 勝利！(${s1} vs ${s2})`;
+        else msg = `平手 (${s1} vs ${s2})`;
+      }
+      alert(msg);
+    }
+
+    restartButton.onclick = () => {
+      gameMode = modeSelect.value;
+      canvas1.width = window.innerWidth;
+      canvas1.height = window.innerHeight / (gameMode === 'double' ? 2 : 1);
+      canvas2.style.display = gameMode === 'double' ? 'block' : 'none';
+      canvas2.width = canvas1.width;
+      canvas2.height = canvas1.height;
+
+      game1 = new Game(canvas1, 'KeyW', 'green');
+      if (gameMode === 'double') game2 = new Game(canvas2, 'ArrowUp', 'yellow');
+      scoreboard.style.display = 'flex';
+      animationId = requestAnimationFrame(gameLoop);
+    };
+
+    document.addEventListener('keydown', e => {
+      if (e.code === game1.key) game1.jump();
+      if (gameMode === 'double' && e.code === game2.key) game2.jump();
+    });
+
+    const ws = new WebSocket("ws://" + location.hostname + ":8765");
+    ws.onmessage = e => {
+      if (e.data === "p1") game1.jump();
+      if (e.data === "p2" && gameMode === 'double') game2.jump();
+    };
+  </script>
+</body>
+</html>
