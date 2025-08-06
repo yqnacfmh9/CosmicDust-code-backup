@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>記憶力訓練</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+
+            margin: 0;
+            font-family: sans-serif;
+        }
+        #game {
+            display: grid;
+            grid-template-columns: repeat(5, 100px);
+            grid-gap: 10px;
+            margin-top: 20px;
+        }
+        .card {
+            width: 100px;
+            height: 100px;
+            background-color: #ccc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 36px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .flipped {
+            background-color: #fff;
+        }
+        .matched {
+            background-color: #8f8;
+            pointer-events: none;
+        }
+        #timer {
+            font-size: 24px;
+        }
+        #leaderboard {
+            margin-top: 20px;
+        }
+
+        #leaderboard ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        #leaderboard li {
+            margin: 5px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>記憶力訓練</h1>  
+    <span id="timer">0</span>
+    <div id="game"></div>
+    <div id="leaderboard" class="hidden">
+        <h2>排行榜</h2>
+        <ul id="leaderboard-list"></ul>
+    </div>
+
+    <script>
+        const gameContainer = document.getElementById('game');
+        const timerElement = document.getElementById('timer');
+        const numbers = [...Array(10).keys(), ...Array(10).keys()]; // [0, 1, 2, ..., 9, 0, 1, 2, ..., 9]
+        let flippedCards = [];
+        let matchedCards = 0;
+        let time = 0;
+        let timerStarted = false; // 計時器啓動標志
+
+        // 打亂數字
+        numbers.sort(() => Math.random() - 0.5);
+
+        // 創建卡牌
+        numbers.forEach(number => {
+            const card = document.createElement('div');
+            card.classList.add('card');
+            card.dataset.number = number;
+            card.addEventListener('click', flipCard);
+            gameContainer.appendChild(card);
+        });
+
+        // 啓動計時器
+        function startTimer() {
+            timer = setInterval(() => {
+                time = time + 0.1;
+                document.getElementById('timer').textContent = `${Math.ceil(time * 10) / 10}`;
+            }, 100);
+        }
+
+        function flipCard() {
+            if (flippedCards.length < 2 && !this.classList.contains('flipped')) {
+                this.classList.add('flipped');
+                this.textContent = this.dataset.number;
+                flippedCards.push(this);
+
+                if (flippedCards.length === 2) {
+                    setTimeout(checkMatch, 100);
+                }
+
+                if (!timerStarted) { // 檢查計時器是否已經啟動
+                    startTimer();
+                    timerStarted = true; // 標記計時器為已啟動
+                }
+            }
+        }
+
+        function getLeaderboard() {
+            return JSON.parse(localStorage.getItem('memoryLeaderboard')) || [];
+        }
+
+        function setLeaderboard(leaderboard) {
+            localStorage.setItem('memoryLeaderboard', JSON.stringify(leaderboard));
+        }
+
+        function updateLeaderboard(time) {
+            let leaderboard = getLeaderboard();
+            leaderboard.push(time);
+            leaderboard.sort((a, b) => a - b);
+            leaderboard = leaderboard.slice(0, 10);
+            setLeaderboard(leaderboard);
+        }
+
+        function displayLeaderboard() {
+            const leaderboard = getLeaderboard();
+            const leaderboardList = document.querySelector('#leaderboard-list');
+            leaderboardList.innerHTML = '';
+            leaderboard.forEach((time, index) => {
+            const listItem = document.createElement('li');
+            listItem.textContent = `第${index + 1}名: ${time.toFixed(2)}秒`;
+            leaderboardList.appendChild(listItem);
+            });
+            document.querySelector('#leaderboard').classList.remove('hidden'); // 顯示排行榜
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            if (card1.dataset.number === card2.dataset.number) {
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedCards += 2;
+                if (matchedCards === numbers.length) {
+                    clearInterval(timer);
+                    updateLeaderboard(time); // 更新排行榜
+                    displayLeaderboard(); // 顯示排行榜
+                    function getStarRating(time) {
+                        const ratings = [
+                            { min: 48, max: 59, stars: 1 },
+                            { min: 38, max: 48, stars: 2 },
+                            { min: 28, max: 38, stars: 3 },
+                            { min: 18, max: 28, stars: 4 },
+                            { min: 8, max: 18, stars: 5 },
+                            { min: 0, max: 8, stars: 6 }
+                        ];
+
+                        const rating = ratings.find(r => time >= r.min && time < r.max); // 找到符合條件的評分等級
+
+                        // 如果找不到匹配的評分等級，返回默認值
+                        if (!rating) {
+                            return '0顆星'; 
+                        }
+
+                        return `${rating.stars}顆星`;// 返回對應的星級文本
+                    }
+                    document.querySelector('#timer').innerText = `本次成績：${time.toFixed(2)}秒\n\n${getStarRating(time.toFixed(2))}`;
+                    document.querySelector('#game').innerText = '';
+                }
+            } else {
+                card1.classList.remove('flipped');
+                card2.classList.remove('flipped');
+                card1.textContent = '';
+                card2.textContent = '';
+            }
+            flippedCards = [];
+        }
+    </script>
+</body>
+</html>

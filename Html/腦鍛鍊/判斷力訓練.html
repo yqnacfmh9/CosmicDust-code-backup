@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>判斷力訓練</title>
+
+</head>
+<body>
+
+    <h1>判斷力訓練</h1>       
+    <span id="timer">0</span>
+    &emsp;&emsp;&emsp;&emsp;&emsp;<span id="score">0 / 10</span><br>
+    <div class="question" id="question"></div>
+    <div class="header">選擇[文字的顏色]</div><br>
+    <span class="buttons">
+        <span class="button" onclick="checkAnswer(this)" id="btn1"></span>
+        <span class="button" onclick="checkAnswer(this)" id="btn2"></span>
+        <span class="button" onclick="checkAnswer(this)" id="btn3"></span>
+        <span class="button" onclick="checkAnswer(this)" id="btn4"></span>
+    </span>
+    <div class="result" id="result"></div>
+    <button id="next-game-button" class="hidden" onclick="window.location.href='./計算力訓練.html'">開始計算力訓練</button>
+    <div id="leaderboard" class="hidden">
+        <h2>排行榜</h2>
+        <ul id="leaderboard-list"></ul>
+    </div>
+
+    <script>
+        // 動態創建樣式
+        function addStyles() {
+            const style = document.createElement('style');
+            style.textContent = `
+                body {
+                    font-family: Arial, sans-serif;
+                    background: #FFDB99;
+                    text-align: center;
+                    margin: 0;
+                    padding: 0;
+                }
+                .header {
+                    margin-top: 20px;
+                    font-size: 24px;
+                    color: #666;
+                }
+                .score, .timer {
+                    font-size: 20px;
+                    margin: 10px;
+                }
+                .question {
+                    margin: 20px;
+                    font-size: 48px;
+                }
+                .buttons {
+                    display: flex;
+                    justify-content: center;
+                    flex-wrap: wrap;
+                    gap: 10px;
+                    max-width: 300px;
+                    margin: 0 auto;
+                }
+                .button {
+                    padding: 20px 40px;
+                    border-radius: 10px;
+                    background-color: #FFCC66;
+                    font-size: 24px;
+                    cursor: pointer;
+                    transition: background-color 0.3s;
+                }
+                .button:hover {
+                    background-color: #FFD699;
+                }
+                .result {
+                    font-size: 30px;
+                    margin-top: 20px;
+                }
+                .hidden {
+                    display: none;
+                }
+                #leaderboard {
+                    margin-top: 20px;
+                }
+                #leaderboard ul {
+                    list-style: none;
+                    padding: 0;
+                }
+                #leaderboard li {
+                    margin: 5px 0;
+                    padding: 10px;
+                    border-radius: 5px;
+                }
+            `;
+            document.head.appendChild(style);
+        }
+        addStyles()
+
+        const colorsText = ["紅", "橙", "黃", "綠", "藍", "紫", "黑", "白"];
+        const colors = ["Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Black", "White"];
+        let score = 0;
+        let time = 0;
+        let interval;
+        const colorsMap = {};
+
+        // 創建顏色對應關係
+        colors.forEach((color, i) => {
+            colorsMap[color] = colorsText[i];
+        });
+
+        function startTimer() {
+            timer = setInterval(() => {
+                time += 0.1;
+                document.getElementById('timer').textContent = `${Math.ceil(time * 10) / 10}`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timer);
+        }
+
+        function getRandomColorText(excludeColors = []) {
+            let availableColors = colorsText.filter(color => !excludeColors.includes(color));
+            return availableColors[Math.floor(Math.random() * availableColors.length)];
+        }
+
+        function getRandomColor(excludeColors = []) {
+            let availableColors = colors.filter(color => !excludeColors.includes(color));
+            return availableColors[Math.floor(Math.random() * availableColors.length)];
+        }
+
+        function setQuestion() {
+            const textColor = getRandomColorText();
+            const displayColor = getRandomColor();
+            const questionElement = document.getElementById("question");
+            questionElement.textContent = textColor;
+            questionElement.style.color = displayColor;
+            setButtons(colorsMap[displayColor]);
+        }
+
+        function setButtons(correctColor) {
+            const buttons = document.querySelectorAll(".button");
+            const correctButtonIndex = Math.floor(Math.random() * buttons.length);
+            const usedTextColors = new Set();
+            const usedButtonColors = new Set();
+            usedTextColors.add(correctColor);
+            
+            buttons.forEach((button, index) => {
+                if (index === correctButtonIndex) {
+                    button.textContent = correctColor;
+                    let buttonColor;
+                    do {
+                        buttonColor = getRandomColor(Array.from(usedButtonColors));
+                    } while (usedButtonColors.has(buttonColor));
+                    button.style.color = buttonColor;
+                    usedButtonColors.add(buttonColor);
+                } else {
+                    let color;
+                    do {
+                        color = getRandomColorText(Array.from(usedTextColors));
+                    } while (usedTextColors.has(color));
+                    usedTextColors.add(color);
+                    button.textContent = color;
+                    
+                    let buttonColor;
+                    do {
+                        buttonColor = getRandomColor(Array.from(usedButtonColors));
+                    } while (usedButtonColors.has(buttonColor));
+                    button.style.color = buttonColor;
+                    usedButtonColors.add(buttonColor);
+                }
+            });
+        }
+
+        // 排行榜，localStorage.getItem設置不同的鍵來區分不同的訓練
+        function getLeaderboard() {
+            return JSON.parse(localStorage.getItem('judgementLeaderboard')) || [];
+        }
+
+        function setLeaderboard(leaderboard) {
+            localStorage.setItem('judgementLeaderboard', JSON.stringify(leaderboard));
+        }
+
+        function updateLeaderboard(time) {
+            let leaderboard = getLeaderboard();
+            leaderboard.push(time);
+            leaderboard.sort((a, b) => a - b);
+            leaderboard = leaderboard.slice(0, 10);
+            setLeaderboard(leaderboard);
+        }
+
+        function displayLeaderboard() {
+            const leaderboard = getLeaderboard();
+            const leaderboardList = document.querySelector('#leaderboard-list');
+            leaderboardList.innerHTML = '';
+            leaderboard.forEach((time, index) => {
+                const listItem = document.createElement('li');
+                listItem.textContent = `第${index + 1}名: ${time.toFixed(2)}秒`;
+                leaderboardList.appendChild(listItem);
+            });
+            document.querySelector('#leaderboard').classList.remove('hidden'); // 顯示排行榜
+        }
+
+        function getColorName(rgb) {
+            var colors = {
+                "rgb(255, 0, 0)": "紅",
+                "rgb(255, 165, 0)": "橙",
+                "rgb(255, 255, 0)": "黃",
+                "rgb(0, 128, 0)": "綠",
+                "rgb(0, 0, 255)": "藍",
+                "rgb(128, 0, 128)": "紫",
+                "rgb(0, 0, 0)": "黑",
+                "rgb(255, 255, 255)": "白"     
+            };
+            return colors[rgb] || "unknown color";
+        }
+
+        function checkAnswer(button) {
+            const ColorName = window.getComputedStyle(document.getElementById("question")).color;
+            const feedbackElement = document.getElementById("result");
+            if (button.textContent === getColorName(ColorName)) {
+                feedbackElement.textContent = "✓";
+                feedbackElement.style.color = 'green';
+                setTimeout(() => {
+                    feedbackElement.innerHTML = ''; // 清除標記
+                }, 500);
+                score++;
+            } else {
+                time++;
+                feedbackElement.textContent = "x";
+                feedbackElement.style.color = 'red';
+                setTimeout(() => {
+                    feedbackElement.innerHTML = '';
+                }, 500);
+            }
+            document.getElementById("score").textContent = `${score} / 10`;
+            if (score === 10) {
+                stopTimer();
+                updateLeaderboard(time); // 更新排行榜
+                displayLeaderboard(); // 顯示排行榜               
+                document.querySelector('.buttons').innerHTML = '';
+                function getStarRating(time) {
+                    const ratings = [
+                        { min: 35, max: 45, stars: 1 },
+                        { min: 30, max: 35, stars: 2 },
+                        { min: 25, max: 30, stars: 3 },
+                        { min: 15, max: 25, stars: 4 },
+                        { min: 10, max: 15, stars: 5 },
+                        { min: 0, max: 10, stars: 6 }
+                    ];
+
+                    const rating = ratings.find(r => time >= r.min && time < r.max); // 找到符合條件的評分等級
+
+                    // 如果找不到匹配的評分等級，返回默認值
+                    if (!rating) {
+                        return '0顆星'; 
+                    }
+
+                    return `${rating.stars}顆星`;// 返回對應的星級文本
+                }
+                document.querySelector('.question').innerHTML = `本次成績：${time.toFixed(2)}秒`;
+                localStorage.setItem('judgementTime', time.toFixed(2));
+                document.querySelector('.header').innerHTML = getStarRating(time.toFixed(2));
+                document.querySelector('#timer').innerHTML = '';
+                document.querySelector('#score').innerHTML = '';
+                document.querySelector('#next-game-button').classList.remove('hidden'); //移除按鈕隱藏
+            } else {
+                setQuestion();
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            startTimer();
+            setQuestion();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>直覺力訓練</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+        #specified-time, #timer, #score{
+            margin: 2px;
+            font-size: 2em;
+            white-space: pre-wrap;
+        }
+        #score{
+            margin: 2px;
+            font-size: 1.5em;
+            white-space: pre-wrap;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        #leaderboard ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        #leaderboard li {
+            margin: 5px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>直覺力訓練</h1>
+    <span id="correct-answers">0 / 5</span><br>
+    <div id="specified-time"></div>
+    <div id="score"></div>
+    <div id="timer">開始<br>0.0</div>
+    <button id="next-game-button" class="hidden" onclick="window.location.href='./注意力訓練.html'">開始注意力訓練</button>
+    <div id="leaderboard" class="hidden">
+        <h2>排行榜</h2>
+        <ul id="leaderboard-list"></ul>
+    </div>
+
+<script>
+    function roundToHalf(num) {
+        return Math.round(num * 2) / 2;
+    }
+
+    let specifiedTime = roundToHalf(Math.random() * 4.5 + 5);
+    let startTime;
+    let elapsedTime = 0;
+    let timerInterval;
+    let running = false;
+    let Answers = 0;
+    let totalDeviation = 0; 
+
+    document.getElementById('specified-time').textContent = `${specifiedTime}秒到時觸碰畫面`;
+
+    function resetGame() {
+        specifiedTime = roundToHalf(Math.random() * 4.5 + 5);
+        document.getElementById('specified-time').textContent = `${specifiedTime}秒到時觸碰畫面`;
+        elapsedTime = 0;
+        document.getElementById('timer').textContent = '開始\n0.0';
+        document.getElementById('timer').style.opacity = 1;
+        document.getElementById('timer').style.animation = '';
+    }
+
+    function updateLeaderboard() {
+        const leaderboard = JSON.parse(localStorage.getItem('intuitionLeaderboard')) || [];
+        leaderboard.push(totalDeviation);
+        leaderboard.sort((a, b) => a - b);
+        const top10 = leaderboard.slice(0, 10);
+        localStorage.setItem('intuitionLeaderboard', JSON.stringify(top10));
+
+        const leaderboardList = document.getElementById('leaderboard-list');
+        leaderboardList.innerHTML = '';
+        top10.forEach((totalDeviation, index) => {
+            const listItem = document.createElement('li');
+            listItem.textContent = `第${index + 1}名: ${totalDeviation.toFixed(1)}`;
+            leaderboardList.appendChild(listItem);
+        });
+
+        document.getElementById('leaderboard').classList.remove('hidden');
+    }
+
+    document.body.addEventListener('click', () => {
+        if (Answers == 5) {
+            return; 
+        }
+        if (running) {
+            clearInterval(timerInterval);
+            running = false;
+            const userTime = (elapsedTime / 1000).toFixed(1);
+            const deviation = (Math.abs(userTime - specifiedTime) / specifiedTime * 100).toFixed(1);
+            totalDeviation += parseFloat(deviation); 
+            document.getElementById('score').textContent = `${userTime} / ${specifiedTime} (偏差: ${deviation} %)`;
+            document.getElementById('score').style.color = 'green';
+            Answers++;
+            document.getElementById('correct-answers').textContent = `${Answers} / 5`;
+            if (Answers == 5) {
+                function getStarRating(time) {
+                    const ratings = [
+                        { min: 60, max: 75, stars: 1 },
+                        { min: 50, max: 60, stars: 2 },
+                        { min: 40, max: 50, stars: 3 },
+                        { min: 30, max: 40, stars: 4 },
+                        { min: 20, max: 30, stars: 5 },
+                        { min: 0, max: 20, stars: 6 }
+                    ];
+
+                    const rating = ratings.find(r => time >= r.min && time < r.max); // 找到符合條件的評分等級
+
+                    // 如果找不到匹配的評分等級，返回默認值
+                    if (!rating) {
+                        return '0顆星'; 
+                    }
+
+                    return `${rating.stars}顆星`;// 返回對應的星級文本
+                }
+                document.getElementById('specified-time').innerHTML = ` 本次成績： ${totalDeviation.toFixed(1)}\n\n${getStarRating(totalDeviation.toFixed(1))}`;
+                localStorage.setItem('intuitionScore', totalDeviation.toFixed(1)); //儲存紀錄，供總排行使用
+                document.getElementById('correct-answers').innerHTML = '';
+                document.getElementById('timer').innerHTML = '';
+                updateLeaderboard();
+                document.querySelector('#next-game-button').classList.remove('hidden'); //移除按鈕隱藏
+            } else if (Answers < 5) {
+                resetGame();
+            }
+
+            setTimeout(() => {
+                document.getElementById('score').textContent = '';
+            }, 2000);
+
+        } else {
+            running = true;
+            startTime = Date.now() - elapsedTime;
+            timerInterval = setInterval(() => {
+                elapsedTime = Date.now() - startTime;
+                document.getElementById('timer').textContent = '開始\n'+(elapsedTime / 1000).toFixed(1);
+            }, 100);
+
+            document.getElementById('timer').style.animation = 'fadeOut 3.8s forwards';
+        }
+    });
+</script>
+
+</body>
+</html>

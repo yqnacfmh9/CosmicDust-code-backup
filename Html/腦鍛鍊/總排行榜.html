@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>總排行榜</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 50px;
+        }
+
+        #total-leaderboard ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        #total-leaderboard li {
+            margin: 5px 0;
+            padding: 10px;
+            border-radius: 5px;
+            background-color: #f0f0f0;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="total-leaderboard">
+        <h2>總排行榜</h2>
+        <ul id="total-leaderboard-list"></ul>
+        <div id="evaluation"></div>
+        <button id="next-game-button" onclick="window.location.href='./腦年齡分析.html'">重新測驗</button>
+        <!-- 新增的清空排行榜按鈕 -->
+        <button id="clear-leaderboard-button" onclick="clearLeaderboard()">清空排行榜</button>
+    </div>
+
+    <script>
+        // 更新總排行榜的函數
+        function updateTotalLeaderboard() {
+            
+            const intuition = parseFloat(localStorage.getItem('intuitionScore')) || 0;
+            const observe = parseFloat(localStorage.getItem('observeTime')) || 0;
+            const calculate = parseFloat(localStorage.getItem('calculateTime')) || 0;
+            const reaction = parseFloat(localStorage.getItem('reactionTime')) || 0;
+            const judgement = parseFloat(localStorage.getItem('judgementTime')) || 0;
+
+            // 計算總分
+            const total = intuition + observe + calculate + reaction + judgement;
+
+            // 更新排行榜
+            let leaderboard = JSON.parse(localStorage.getItem('totalLeaderboard')) || [];
+            leaderboard.push(total);
+            leaderboard.sort((a, b) => a - b); // 排序，分數越小越好
+            leaderboard = leaderboard.slice(0, 50); // 只顯示前五十名
+            localStorage.setItem('totalLeaderboard', JSON.stringify(leaderboard));
+
+            // 顯示排行榜
+            const list = document.getElementById('total-leaderboard-list');
+            list.innerHTML = '';
+            leaderboard.forEach((score, index) => {
+                const li = document.createElement('li');
+                li.textContent = `第${index + 1}名：總分 ${score.toFixed(2)}`;
+                list.appendChild(li);
+            });
+
+            // 根據總分顯示評價
+            function getStarRating(time,reaction) {
+                const ratings = [
+                    { min: 531, max: 551, reactionMin: 60, reactionMax: 65, stars: 92 , level: '幼兒園小班'},
+                    { min: 511, max: 531, reactionMin: 55, reactionMax: 60, stars: 88 , level: '幼兒園小班'},
+                    { min: 491, max: 511, reactionMin: 48, reactionMax: 55, stars: 84 , level: '幼兒園小班'},
+                    { min: 471, max: 491, reactionMin: 46, reactionMax: 48, stars: 80 , level: '幼兒園中班'},
+                    { min: 451, max: 471, reactionMin: 44, reactionMax: 46, stars: 76 , level: '幼兒園中班'},
+                    { min: 431, max: 451, reactionMin: 42, reactionMax: 44, stars: 72 , level: '幼兒園中班'},
+                    { min: 411, max: 431, reactionMin: 40, reactionMax: 42, stars: 68 , level: '幼兒園大班'},
+                    { min: 391, max: 411, reactionMin: 38, reactionMax: 40, stars: 64 , level: '幼兒園大班'},
+                    { min: 371, max: 391, reactionMin: 36, reactionMax: 38, stars: 60 , level: '幼兒園大班'},
+                    { min: 351, max: 371, reactionMin: 34, reactionMax: 36, stars: 56 , level: '國小一年級'},
+                    { min: 331, max: 351, reactionMin: 32, reactionMax: 34, stars: 52 , level: '國小二年級'},
+                    { min: 311, max: 331, reactionMin: 30, reactionMax: 32, stars: 49 , level: '國小三年級'},
+                    { min: 291, max: 311, reactionMin: 28, reactionMax: 30, stars: 46 , level: '國小四年級'},
+                    { min: 271, max: 291, reactionMin: 27, reactionMax: 28, stars: 43 , level: '國小五年級'},
+                    { min: 251, max: 271, reactionMin: 25, reactionMax: 27, stars: 40 , level: '國小六年級'},
+                    { min: 231, max: 251, stars: 38 , level: '國中一年級'},
+                    { min: 211, max: 231, stars: 36 , level: '國中二年級'},
+                    { min: 191, max: 211, stars: 34 , level: '國中三年級'},
+                    { min: 171, max: 191, stars: 32 , level: '高中一年級'},
+                    { min: 151, max: 171, stars: 30 , level: '高中二年級'},
+                    { min: 131, max: 151, stars: 29 , level: '高中三年級'},
+                    { min: 111, max: 131, stars: 28 , level: '大學一年級'},
+                    { min: 91, max: 111, stars: 27 , level: '大學二年級'},
+                    { min: 76, max: 91, stars: 26 , level: '大學三年級'},
+                    { min: 0, max: 76, stars: 25 , level: '大學四年級'}
+                ];
+
+                const rating = ratings.find(r => time >= r.min && time < r.max || reaction >= r.reactionMin && reaction < r.reactionMax);
+                return rating
+                    ? `<br>腦年齡 ${rating.stars} 歲，恭喜你達到 ${rating.level} 程度`
+                    : `<br>腦年齡 100 歲，請回家修養吧`;;
+            }
+            const evaluation = document.getElementById('evaluation');
+            const rank = leaderboard.indexOf(total); // 查找玩家是否在排行榜上
+            if (rank === -1) {
+                // 未進入排行榜
+                evaluation.innerHTML = getStarRating(total,reaction)+ `<br>總分：${total.toFixed(2)}，未上榜，你是學齡前兒童！`;
+            } else {
+                // 進入排行榜
+                evaluation.innerHTML = `第 ${rank + 1} 名！<br>總分 ${total.toFixed(2)}` + getStarRating(total,reaction);
+                
+            }
+        }
+
+        // 清空排行榜的函數
+        function clearLeaderboard() {
+            localStorage.removeItem('totalLeaderboard'); // 移除排行榜資料
+            updateTotalLeaderboard(); // 更新排行榜顯示
+        }
+
+        // 當頁面載入時顯示排行榜
+        window.onload = updateTotalLeaderboard;
+    </script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>計算力訓練1.0.0</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 50px;
+        }
+
+        .number-buttons button {
+            width: 50px;
+            height: 50px;
+            margin: 5px;
+            font-size: 20px;
+        }
+        .feedback, #question {
+            font-size: 30px;
+            margin-top: 20px;
+            height: 40px;
+        }
+        .answer-box {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        .answer-box input {
+            width: 100px;
+            font-size: 20px;
+            text-align: center;
+        }
+        #leaderboard {
+        margin-top: 20px;
+        }
+
+        #leaderboard ul {
+        list-style: none;
+        padding: 0;
+        }
+
+        #leaderboard li {
+        margin: 5px 0;
+        padding: 10px;
+        border-radius: 5px;
+        }
+        .hidden {
+        display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>計算力訓練</h1>
+    <span id="timer">00:00</span>
+    &emsp;&emsp;&emsp;&emsp;&emsp;<span id="score">0/10</span><br>
+    <span class="feedback" id="feedback"></span>
+    <span id="question"></span>
+    
+    <div class="number-buttons">
+        <button onclick="addToAnswer(7)">7</button>
+        <button onclick="addToAnswer(8)">8</button>
+        <button onclick="addToAnswer(9)">9</button><br>
+        <button onclick="addToAnswer(4)">4</button>
+        <button onclick="addToAnswer(5)">5</button>
+        <button onclick="addToAnswer(6)">6</button><br>
+        <button onclick="addToAnswer(1)">1</button>
+        <button onclick="addToAnswer(2)">2</button>
+        <button onclick="addToAnswer(3)">3</button><br>
+        <button onclick="addToAnswer(0)">0</button>
+        <button onclick="submitAnswer()">ok</button>
+        <button onclick="clearAnswer()">x</button>
+    </div>
+    <div class="answer-box">
+        <input type="text" id="answer" readonly>
+    </div>
+    <button id="next-game-button" class="hidden" onclick="window.location.href='./直覺力訓練.html'">開始直覺力訓練</button>
+    <div id="leaderboard" class="hidden">
+        <h2>排行榜</h2>
+        <ul id="leaderboard-list"></ul>
+    </div>
+    
+    <script>
+        let correctAnswers = 0;
+        let time = 0; 
+        let startTime;
+        let timerInterval;
+
+        function startTimer() {
+            timer = setInterval(() => {
+                time = time + 0.1;
+                document.getElementById('timer').textContent = `${Math.ceil(time * 10) / 10}`;
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timer);
+        }
+
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function generateQuestion() {
+            const operations = ['+', '-', '÷']; //const operations = ['+', '-', 'x', '÷'];
+            let num1, num2, operator, result;
+
+            while (true) {
+                num1 = getRandomInt(10, 99);
+                num2 = getRandomInt(10, 99);
+                operator = operations[getRandomInt(0, operations.length - 1)];
+
+                if (operator === '-') {
+                    if (num1 >= num2) {
+                        result = num1 - num2;
+                        break;
+                    }
+                } else if (operator === 'x') {
+                    num1 = getRandomInt(10, 20);
+                    num2 = getRandomInt(10, 20);
+                    result = num1 * num2;
+                    break;
+                } else if (operator === '÷') {
+                    if (num1 % num2 === 0) {
+                        result = num1 / num2;
+                        break;
+                    }
+                } else {
+                    result = num1 + num2;
+                    break;
+                }
+            }
+
+            return { num1, num2, operator, result };
+        }
+
+
+        function getLeaderboard() {
+            return JSON.parse(localStorage.getItem('calculateLeaderboard')) || [];
+        }
+
+        function setLeaderboard(leaderboard) {
+            localStorage.setItem('calculateLeaderboard', JSON.stringify(leaderboard));
+        }
+
+        function updateLeaderboard(time) {
+            let leaderboard = getLeaderboard();
+            leaderboard.push(time);
+            leaderboard.sort((a, b) => a - b);
+            leaderboard = leaderboard.slice(0, 10);
+            setLeaderboard(leaderboard);
+        }
+
+        function displayLeaderboard() {
+            const leaderboard = getLeaderboard();
+            const leaderboardList = document.querySelector('#leaderboard-list');
+            leaderboardList.innerHTML = '';
+            leaderboard.forEach((time, index) => {
+            const listItem = document.createElement('li');
+            listItem.textContent = `第${index + 1}名: ${time.toFixed(2)}秒`;
+            leaderboardList.appendChild(listItem);
+            });
+            document.querySelector('#leaderboard').classList.remove('hidden'); // 顯示排行榜
+        }
+    
+
+        function displayQuestion() {
+            if (correctAnswers >= 10) {
+                stopTimer();
+                const elapsedTime = Date.now() - startTime;
+                const minutes = Math.floor(elapsedTime / 60000);
+                const seconds = Math.floor((elapsedTime % 60000) / 1000);
+                updateLeaderboard(time); // 更新排行榜
+                displayLeaderboard(); // 顯示排行榜
+                document.querySelector('#timer').innerHTML = '';
+                document.querySelector('#score').innerHTML = '';
+                function getStarRating(time) {
+                    const ratings = [
+                        { min: 110, max: 130, stars: 1 },
+                        { min: 90, max: 110, stars: 2 },
+                        { min: 70, max: 90, stars: 3 },
+                        { min: 50, max: 70, stars: 4 },
+                        { min: 30, max: 50, stars: 5 },
+                        { min: 0, max: 30, stars: 6 }
+                    ];
+
+                    const rating = ratings.find(r => time >= r.min && time < r.max); // 找到符合條件的評分等級
+
+                    // 如果找不到匹配的評分等級，返回默認值
+                    if (!rating) {
+                        return '0顆星'; 
+                    }
+
+                    return `${rating.stars}顆星<br>`;// 返回對應的星級文本
+                }
+                document.getElementById('question').innerHTML = `本次成績：${time.toFixed(2)}秒\n\n${getStarRating(time.toFixed(2))}`;
+                localStorage.setItem('calculateTime', time.toFixed(2)); //儲存紀錄，供總排行使用
+                document.querySelector('.number-buttons').style.display = 'none';
+                document.querySelector('.answer-box').style.display = 'none';
+                document.querySelector('#next-game-button').classList.remove('hidden'); //移除按鈕隱藏
+                return;
+            }
+
+            const { num1, num2, operator, result } = generateQuestion();
+            window.currentAnswer = result;
+
+            document.getElementById('question').innerHTML = `<span>${num1} ${operator} ${num2} = ?</span>`;
+            document.getElementById('answer').value = '';
+        }
+
+        function addToAnswer(num) {
+            document.getElementById('answer').value += num;
+        }
+
+        function clearAnswer() {
+            document.getElementById('answer').value = '';
+        }
+
+        function submitAnswer() {
+            const userAnswer = parseInt(document.getElementById('answer').value);
+            const feedbackElement = document.getElementById('feedback');
+            const scoreElement = document.getElementById('score');
+
+            if (userAnswer === window.currentAnswer) {
+                correctAnswers++;
+                feedbackElement.innerHTML = '✓';
+                feedbackElement.style.color = 'green';
+            } else {
+                feedbackElement.innerHTML = 'x';
+                feedbackElement.style.color = 'red';
+            }
+
+            scoreElement.innerHTML = ` ${correctAnswers}/10`;
+
+            setTimeout(() => {
+                feedbackElement.innerHTML = '';
+            }, 2000);
+
+            setTimeout(() => {
+                displayQuestion();
+            }, 0);
+        }
+
+        // 鍵盤輸入事件處理
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+
+            if (!isNaN(key) && key !== ' ') {
+                // 是數字鍵
+                addToAnswer(key);
+            } else if (key === 'Enter') {
+                // 確認答案
+                submitAnswer();
+            } else if (key === 'Backspace') {
+                // 刪除最後一位數
+                let input = document.getElementById('answer');
+                input.value = input.value.slice(0, -1);
+                event.preventDefault(); // 防止瀏覽器返回上一頁
+            } else if (key === 'Escape') {
+                // 完全清除
+                clearAnswer();
+            }
+        });
+
+        // 初始化第一個問題並啟動計時器
+        displayQuestion();
+        startTimer();
+    </script>
+</body>
+</html>

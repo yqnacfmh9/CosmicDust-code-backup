@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注意力訓練</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 50px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 300px;
+            height: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        td {
+            border: 1px solid black;
+            width: 20px;
+            height: 20px;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 24px; /* 調整數字大小 */
+            cursor: pointer; /* 讓數字看起來可點擊 */
+        }
+        button {
+            margin-top: 20px;
+        }
+        #timer, #score {
+            font-size: 20px;
+            margin-top: 10px;
+        }
+        #leaderboard {
+            margin-top: 20px;
+        }
+
+        #leaderboard ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        #leaderboard li {
+            margin: 5px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>注意力訓練</h1>
+    <span id="timer">00:00</span>
+    &emsp;&emsp;&emsp;&emsp;&emsp;<span id="score">0 / 25</span><br><br>
+    <table id="grid">
+        <tbody>
+            <!-- 用JavaScript生成表格 -->
+        </tbody>
+    </table>
+    <span id = "btn"></span>
+    <button id="next-game-button" class="hidden" onclick="window.location.href='./總排行榜.html'">查看試煉結果</button>
+    <div id="leaderboard" class="hidden">
+        <h2>排行榜</h2>
+        <ul id="leaderboard-list"></ul>
+    </div>
+
+    <script>
+        let timer;
+        let time = 0;
+        let currentNumber = 1;
+        let score = 0;
+
+        // 初始化表格
+        function createTable() {
+            const table = document.getElementById('grid').querySelector('tbody');
+            table.innerHTML = ''; // 清空表格
+            for (let i = 0; i < 5; i++) {
+                const row = document.createElement('tr');
+                for (let j = 0; j < 5; j++) {
+                    const cell = document.createElement('td');
+                    cell.id = `cell-${i}-${j}`;
+                    cell.onclick = handleCellClick;
+                    row.appendChild(cell);
+                }
+                table.appendChild(row);
+            }
+        }
+
+        // 生成隨機數字
+        function generateRandomNumbers() {
+            const numbers = Array.from({length: 25}, (_, i) => i + 1);
+            shuffleArray(numbers);
+            let index = 0;
+
+            for (let i = 0; i < 5; i++) {
+                for (let j = 0; j < 5; j++) {
+                    document.getElementById(`cell-${i}-${j}`).innerText = numbers[index];
+                    index++;
+                }
+            }
+        }
+
+        // 開始遊戲
+        function startGame() {
+            generateRandomNumbers();
+            seconds = 0;
+            currentNumber = 1;
+            score = 0;
+            updateScore();
+            document.getElementById('timer').innerText = `${time}`;
+            clearInterval(timer);
+            timer = setInterval(() => {
+                time = time + 0.1;
+                document.getElementById('timer').textContent = `${Math.ceil(time * 10) / 10}`;
+            }, 100);
+        }
+
+        // 更新答對題數顯示
+        function updateScore() {
+            document.getElementById('score').innerText = `${score} / 25`;
+        }
+
+        function getLeaderboard() {
+            return JSON.parse(localStorage.getItem('observeLeaderboard')) || [];
+        }
+
+        function setLeaderboard(leaderboard) {
+            localStorage.setItem('observeLeaderboard', JSON.stringify(leaderboard));
+        }
+
+        function updateLeaderboard(time) {
+            let leaderboard = getLeaderboard();
+            leaderboard.push(time);
+            leaderboard.sort((a, b) => a - b);
+            leaderboard = leaderboard.slice(0, 10);
+            setLeaderboard(leaderboard);
+        }
+
+        function displayLeaderboard() {
+            const leaderboard = getLeaderboard();
+            const leaderboardList = document.querySelector('#leaderboard-list');
+            leaderboardList.innerHTML = '';
+            leaderboard.forEach((time, index) => {
+            const listItem = document.createElement('li');
+            listItem.textContent = `第${index + 1}名: ${time.toFixed(2)}秒`;
+            leaderboardList.appendChild(listItem);
+            });
+            document.querySelector('#leaderboard').classList.remove('hidden'); // 顯示排行榜
+        }
+
+
+        // 處理單元格點擊
+        function handleCellClick(event) {
+            const cell = event.target;
+            const cellNumber = parseInt(cell.innerText);
+
+            if (cellNumber === currentNumber) {
+                cell.style.backgroundColor = 'lightgreen'; // 標記正確點擊
+                setTimeout(() => {
+                    cell.style.backgroundColor = ''; // 清除標記
+                }, 500);
+                currentNumber++;
+                score++;
+                updateScore();
+                if (currentNumber > 25) {
+                    clearInterval(timer);
+                    updateLeaderboard(time); // 更新排行榜
+                    displayLeaderboard(); // 顯示排行榜
+                    document.querySelector('#timer').innerHTML = '';
+                    document.querySelector('#score').innerHTML = '';
+                    function getStarRating(time) {
+                        const ratings = [
+                            { min: 35, max: 45, stars: 1 },
+                            { min: 30, max: 35, stars: 2 },
+                            { min: 25, max: 30, stars: 3 },
+                            { min: 15, max: 25, stars: 4 },
+                            { min: 10, max: 15, stars: 5 },
+                            { min: 0, max: 10, stars: 6 }
+                        ];
+
+                        const rating = ratings.find(r => time >= r.min && time < r.max); // 找到符合條件的評分等級
+
+                        // 如果找不到匹配的評分等級，返回默認值
+                        if (!rating) {
+                            return '0顆星'; 
+                        }
+
+                        return `${rating.stars}顆星`;// 返回對應的星級文本
+                    }
+                    document.querySelector('#btn').innerHTML = `本次成績：${time.toFixed(2)}秒\n\n${getStarRating(time.toFixed(2))}<br>`;
+                    localStorage.setItem('observeTime', time.toFixed(2));
+                    document.querySelector('#grid').remove();
+                    document.querySelector('#next-game-button').classList.remove('hidden'); //移除按鈕隱藏
+                }
+            } else {
+                cell.style.backgroundColor = 'lightcoral'; // 標記錯誤點擊
+                setTimeout(() => {
+                    cell.style.backgroundColor = ''; // 清除標記
+                }, 500);
+            }
+        }
+
+        // 打亂數組
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // 創建表格
+        createTable();
+        startGame();
+    </script>
+</body>
+</html>

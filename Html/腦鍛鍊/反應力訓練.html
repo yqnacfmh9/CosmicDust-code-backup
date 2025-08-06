@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>反應力訓練</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f8ff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .game-container {
+      text-align: center;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .choices {
+      margin: 20px 0;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 0 10px;
+      font-size: 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #f1f1f1;
+    }
+
+    .result {
+      margin-top: 20px;
+      font-size: 18px;
+    }
+    
+    .hidden {
+      display: none;
+    }
+
+    .image-choice {
+      width: 100px;
+      height: 100px;
+      cursor: pointer;
+      margin: 10px;
+    }
+
+    #computer-img {
+      width: 100px;
+      height: 100px;
+      background-color: rgb(134, 47, 134); /* 確保背景透明 */
+    }
+
+    #leaderboard {
+      margin-top: 20px;
+    }
+
+    #leaderboard ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    #leaderboard li {
+      margin: 5px 0;
+      padding: 10px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <h1>反應力訓練</h1>
+    <span id="timer">0</span>
+    &emsp;&emsp;&emsp;&emsp;&emsp;<span id="score">0/10</span>
+    <div class="result">
+      <p id="requirement-text"></p>
+      <img id="computer-img" alt="電腦選擇圖片">
+      <div class="choices">
+        <img src="scissors.png" alt="剪刀" class="image-choice" id="scissors" onclick="playerChoice('剪刀')">
+        <img src="rock.png" alt="石頭" class="image-choice" id="rock" onclick="playerChoice('石頭')">
+        <img src="paper.png" alt="布" class="image-choice" id="paper" onclick="playerChoice('布')">
+      </div>
+    </div>
+    <div id="leaderboard" class="hidden">
+      <h2>排行榜</h2>
+      <ul id="leaderboard-list"></ul>
+    </div>
+  </div>
+  <script>
+    const requirements = ['贏', '輸', '平局'];
+    const choices = ['石頭', '布', '剪刀'];
+    
+    let correctCount = 0; // 記錄答對的次數
+    const maxCorrectCount = 10; // 目標次數
+
+    let time = 0; // 記錄時間
+    let timerInterval; // 記錄計時器的 ID
+    
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        time = time + 0.1;
+        document.querySelector('#timer').textContent = `${Math.ceil(time * 10) / 10}`;
+      }, 100);
+    }
+    
+    function stopTimer() {
+      clearInterval(timerInterval);
+    }
+
+    function getImagePath(choice) {
+      switch (choice) {
+        case '石頭': return 'rock.png';
+        case '布': return 'paper.png';
+        case '剪刀': return 'scissors.png';
+      }
+    }
+
+    function getRandomChoice() {
+      return choices[Math.floor(Math.random() * choices.length)];
+    }
+
+    function getRequirement() {
+      return requirements[Math.floor(Math.random() * requirements.length)];
+    }
+
+    function setRequirement() {
+      const computerChoice = getRandomChoice();
+      const requirement = getRequirement();
+      document.querySelector('#requirement-text').innerText = `${requirement}`;
+      document.querySelector('#computer-img').src = getImagePath(computerChoice);
+
+      return { computerChoice, requirement };
+    }
+
+    function getLeaderboard() {
+      return JSON.parse(localStorage.getItem('leaderboard')) || [];
+    }
+
+    function setLeaderboard(leaderboard) {
+      localStorage.setItem('leaderboard', JSON.stringify(leaderboard));
+    }
+
+    function updateLeaderboard(time) {
+      let leaderboard = getLeaderboard();
+      leaderboard.push(time);
+      leaderboard.sort((a, b) => a - b);
+      leaderboard = leaderboard.slice(0, 10);
+      setLeaderboard(leaderboard);
+    }
+
+    function displayLeaderboard() {
+      const leaderboard = getLeaderboard();
+      const leaderboardList = document.querySelector('#leaderboard-list');
+      leaderboardList.innerHTML = '';
+      leaderboard.forEach((time, index) => {
+        const listItem = document.createElement('li');
+        listItem.textContent = `第${index + 1}名: ${time.toFixed(2)}秒`;
+        leaderboardList.appendChild(listItem);
+      });
+      document.querySelector('#leaderboard').classList.remove('hidden'); // 顯示排行榜
+    }
+
+    let game = setRequirement();
+    startTimer(); // 開始計時器
+
+    function playerChoice(player) {
+      const { computerChoice, requirement } = game;
+
+      let result;
+      if (player === computerChoice) {
+        result = '平局';
+      } else if (
+        (player === '石頭' && computerChoice === '剪刀') ||
+        (player === '布' && computerChoice === '石頭') ||
+        (player === '剪刀' && computerChoice === '布')
+      ) {
+        result = '贏';
+      } else {
+        result = '輸';
+      }
+
+      if (result === requirement) {
+        correctCount++;
+      } else {
+        time++;
+      }
+
+      document.querySelector('#score').innerText = `${correctCount}/10`;
+
+      if (correctCount >= maxCorrectCount) {
+        stopTimer(); // 停止計時器
+        updateLeaderboard(time); // 更新排行榜
+        displayLeaderboard(); // 顯示排行榜
+        document.querySelector('#timer').innerText = '';
+        document.querySelector('#score').innerText = '';
+        function getStarRating(time) {
+          const ratings = [
+              { min: 35, max: 45, stars: 1 },
+              { min: 30, max: 35, stars: 2 },
+              { min: 25, max: 30, stars: 3 },
+              { min: 15, max: 25, stars: 4 },
+              { min: 10, max: 15, stars: 5 },
+              { min: 0, max: 10, stars: 6 }
+          ];
+
+          const rating = ratings.find(r => time >= r.min && time < r.max); // 找到符合條件的評分等級
+
+          // 如果找不到匹配的評分等級，返回默認值
+          if (!rating) {
+              return '0顆星'; 
+          }
+
+          return `${rating.stars}顆星`;// 返回對應的星級文本
+        }
+        document.querySelector('.result').innerText = `本次成績：${time.toFixed(2)}秒\n\n${getStarRating(time.toFixed(2))}`;
+        document.querySelectorAll('.image-choice').forEach(img => img.classList.add('hidden')); // 隱藏圖片
+      } else {
+        game = setRequirement();
+      }
+    }
+  </script>
+</body>
+</html>
