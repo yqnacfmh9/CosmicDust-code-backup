@@ -1,0 +1,80 @@
+<template>
+  <div class="main-page">
+    <!--<text class="title">{{ $t("a.b") }},使用{{ title }}</text>-->
+    <input class="btn" type="button" value="省電" onclick=" btn1" />
+    <input class="btn" type="button" value="效能" onclick=" btn2" />
+  </div>
+</template>
+
+<script>
+import vibrator from '@system.vibrator'
+import brightness from '@system.brightness'
+import configuration from "@system.configuration"
+
+
+export default {
+  // 頁面級組件的數據模型，影響傳入數據的覆蓋機制：private內定義的屬性不允許被覆蓋
+  private: {
+    title: "呼吸訓練"
+  },
+  public: { //public內定義的屬性可被覆蓋
+    vibrationInterval:{},
+  },
+
+  onInit() { //初始化
+    brightness.setKeepScreenOn({ //保持螢幕常亮
+      keepScreenOn: true
+    });
+    brightness.setValue({ //設置當前屏幕亮度值：0-255
+      value: 2
+    });
+  },
+
+  btn1() {
+    this.vibrationInterval = setInterval(() => {
+      vibrator.vibrate({ //振動模式
+        mode: "short",
+      });
+        console.log("短震動");
+    }, 5000); 
+  },
+
+  btn2() {
+    this.vibrationInterval = setInterval(() => {
+      vibrator.vibrate({
+        mode: "long",
+      });
+        console.log("長震動");
+    }, 5000); 
+  },
+  
+  pause_vibration() {
+    clearInterval(this.vibrationInterval);
+  }
+
+
+}
+</script>
+
+<style>
+.main-page {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.title {
+  font-size: 40px;
+  text-align: center;
+}
+
+.btn {
+  width: 200px;
+  height: 180px;
+  margin-top: 60px;
+  border-radius: 5px;
+  background-color: #000000;
+  font-size: 80px;
+  color: #ffffff;
+}
+</style>
