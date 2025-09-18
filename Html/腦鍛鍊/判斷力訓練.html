@@ -20,6 +20,7 @@
         <span class="button" onclick="checkAnswer(this)" id="btn4"></span>
     </span>
     <div class="result" id="result"></div>
+    <button id="restart-button" class="hidden" onclick="location.reload()">重新開始</button>
     <button id="next-game-button" class="hidden" onclick="window.location.href='./計算力訓練.html'">開始計算力訓練</button>
     <div id="leaderboard" class="hidden">
         <h2>排行榜</h2>
@@ -262,6 +263,7 @@
                 document.querySelector('#timer').innerHTML = '';
                 document.querySelector('#score').innerHTML = '';
                 document.querySelector('#next-game-button').classList.remove('hidden'); //移除按鈕隱藏
+                document.querySelector('#restart-button').classList.remove('hidden');
             } else {
                 setQuestion();
             }

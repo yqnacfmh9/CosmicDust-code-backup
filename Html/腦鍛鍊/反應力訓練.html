@@ -76,11 +76,14 @@
       padding: 10px;
       border-radius: 5px;
     }
+    .win { color: green; }
+    .lose { color: red; }
+    .draw { color: black; }
   </style>
 </head>
 <body>
   <div class="game-container">
-    <h1>反應力訓練</h1>
+    <h1>反應力訓練1.0.0</h1>
     <span id="timer">0</span>
     &emsp;&emsp;&emsp;&emsp;&emsp;<span id="score">0/10</span>
     <div class="result">
@@ -138,6 +141,15 @@
       const computerChoice = getRandomChoice();
       const requirement = getRequirement();
       document.querySelector('#requirement-text').innerText = `${requirement}`;
+      const requirementText = document.querySelector('#requirement-text');
+      requirementText.className = '';
+      if (requirement === '贏') {
+        requirementText.classList.add('win');
+      } else if (requirement === '輸') {
+        requirementText.classList.add('lose');
+      } else if (requirement === '平局') {
+        requirementText.classList.add('draw');
+      }
       document.querySelector('#computer-img').src = getImagePath(computerChoice);
 
       return { computerChoice, requirement };

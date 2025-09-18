@@ -67,7 +67,8 @@
             list.innerHTML = '';
             leaderboard.forEach((score, index) => {
                 const li = document.createElement('li');
-                li.textContent = `第${index + 1}名：總分 ${score.toFixed(2)}`;
+                const brainAgeText = getStarRating(score, reaction).match(/腦年齡 (\d+) 歲/)[0]; // 提取腦年齡文字
+                li.textContent = `第${index + 1}名：總分 ${score.toFixed(2)}；${brainAgeText}`;
                 list.appendChild(li);
             });
 

@@ -49,6 +49,7 @@
     <div id="specified-time"></div>
     <div id="score"></div>
     <div id="timer">開始<br>0.0</div>
+    <button id="restart-button" class="hidden" onclick="location.reload()">重新開始</button>
     <button id="next-game-button" class="hidden" onclick="window.location.href='./注意力訓練.html'">開始注意力訓練</button>
     <div id="leaderboard" class="hidden">
         <h2>排行榜</h2>
@@ -137,6 +138,7 @@
                 document.getElementById('timer').innerHTML = '';
                 updateLeaderboard();
                 document.querySelector('#next-game-button').classList.remove('hidden'); //移除按鈕隱藏
+                document.querySelector('#restart-button').classList.remove('hidden');
             } else if (Answers < 5) {
                 resetGame();
             }
@@ -150,7 +152,7 @@
             startTime = Date.now() - elapsedTime;
             timerInterval = setInterval(() => {
                 elapsedTime = Date.now() - startTime;
-                document.getElementById('timer').textContent = '開始\n'+(elapsedTime / 1000).toFixed(1);
+                document.getElementById('timer').textContent = '開始\n'+(elapsedTime / 1000).toFixed(0);
             }, 100);
 
             document.getElementById('timer').style.animation = 'fadeOut 3.8s forwards';

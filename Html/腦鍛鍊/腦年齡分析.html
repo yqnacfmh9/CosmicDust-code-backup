@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>腦年齡分析</title>
+  <title>腦年齡分析1.0.0</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -92,6 +92,7 @@
         <img src="paper.png" alt="布" class="image-choice" id="paper" onclick="playerChoice('布')">
       </div>
     </div>
+    <button id="restart-button" class="hidden" onclick="location.reload()">重新開始</button>
     <button id="next-game-button" class="hidden" onclick="window.location.href='./判斷力訓練.html'">開始判斷力訓練</button>
     <div id="leaderboard" class="hidden">
       <h2>排行榜</h2>
@@ -135,9 +136,16 @@
       return requirements[Math.floor(Math.random() * requirements.length)];
     }
 
+    let lastComputerChoice = null;
     function setRequirement() {
-      const computerChoice = getRandomChoice();
-      const requirement = getRequirement();
+      let computerChoice, requirement;
+      do {
+        computerChoice = getRandomChoice();
+        requirement = getRequirement();
+      } while (computerChoice === lastComputerChoice);
+
+      lastComputerChoice = computerChoice;
+
       document.querySelector('#requirement-text').innerText = `${requirement}`;
       document.querySelector('#computer-img').src = getImagePath(computerChoice);
 
@@ -228,6 +236,7 @@
         localStorage.setItem('reactionTime', time.toFixed(2));
         document.querySelectorAll('.image-choice').forEach(img => img.classList.add('hidden')); // 隱藏圖片
         document.querySelector('#next-game-button').classList.remove('hidden'); //移除按鈕隱藏
+        document.querySelector('#restart-button').classList.remove('hidden');
       } else {
         game = setRequirement();
       }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>計算力訓練1.0.0</title>
+    <title>計算力訓練1.0.1</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -75,6 +75,7 @@
     <div class="answer-box">
         <input type="text" id="answer" readonly>
     </div>
+    <button id="restart-button" class="hidden" onclick="location.reload()">重新開始</button>
     <button id="next-game-button" class="hidden" onclick="window.location.href='./直覺力訓練.html'">開始直覺力訓練</button>
     <div id="leaderboard" class="hidden">
         <h2>排行榜</h2>
@@ -199,13 +200,20 @@
                 document.querySelector('.number-buttons').style.display = 'none';
                 document.querySelector('.answer-box').style.display = 'none';
                 document.querySelector('#next-game-button').classList.remove('hidden'); //移除按鈕隱藏
+                document.querySelector('#restart-button').classList.remove('hidden');
                 return;
             }
 
             const { num1, num2, operator, result } = generateQuestion();
             window.currentAnswer = result;
 
-            document.getElementById('question').innerHTML = `<span>${num1} ${operator} ${num2} = ?</span>`;
+            document.getElementById('question').innerHTML = `
+                <div>
+                    <div>&emsp;${num1}</div>
+                    <div>${operator} ${num2}</div>
+                </div>
+            `;
+
             document.getElementById('answer').value = '';
         }
 

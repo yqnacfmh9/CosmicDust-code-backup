@@ -63,6 +63,7 @@
         </tbody>
     </table>
     <span id = "btn"></span>
+    <button id="restart-button" class="hidden" onclick="location.reload()">重新開始</button>
     <button id="next-game-button" class="hidden" onclick="window.location.href='./總排行榜.html'">查看試煉結果</button>
     <div id="leaderboard" class="hidden">
         <h2>排行榜</h2>
@@ -196,6 +197,7 @@
                     localStorage.setItem('observeTime', time.toFixed(2));
                     document.querySelector('#grid').remove();
                     document.querySelector('#next-game-button').classList.remove('hidden'); //移除按鈕隱藏
+                    document.querySelector('#restart-button').classList.remove('hidden');
                 }
             } else {
                 cell.style.backgroundColor = 'lightcoral'; // 標記錯誤點擊
