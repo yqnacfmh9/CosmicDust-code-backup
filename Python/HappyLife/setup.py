@@ -29,7 +29,7 @@ setup(
     install_requires=[
         'numpy==1.24.4',
         'opencv-python==4.9.0.80',
-        'Pillow==10.3.0',
+        'Pillow==12.1.1',
         'pywin32==306'
     ]
 )
