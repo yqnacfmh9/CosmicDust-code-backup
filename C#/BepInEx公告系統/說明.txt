@@ -1,0 +1,11 @@
+相容BepInEx-5.4.23.2，編譯後將dll放在BepInEx\plugins
+
+編譯必要引用dll
+UnityEngine.dll
+UnityEngine.CoreModule.dll
+UnityEngine.UI.dll
+UnityEngine.TextRenderingModule.dll
+UnityEngine.InputLegacyModule.dll
+BepInEx.dll
+0Harmony.dll
+UnityEngine.UIModule.dll

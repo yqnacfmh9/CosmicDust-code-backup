@@ -1,0 +1,3 @@
+1.修改steam_appid為要上傳的遊戲App ID，遊戲商店頁面的網址中 app/ 後面的數字就是遊戲App ID
+
+例如遊戲網址https://store.steampowered.com/app/2868840/Slay_the_Spire_2/?l=schinese，steam_appid就是2868840
